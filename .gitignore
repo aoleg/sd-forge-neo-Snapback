@@ -1,0 +1,7 @@
+# Local plan and tests
+PLAN.md
+tests/
+
+# Python caches
+__pycache__/
+*.pyc

@@ -1,0 +1,9 @@
+Snapback for Forge Neo
+Copyright (C) 2026 ghleg
+
+This extension is licensed under the GNU Affero General Public License v3.0 (see LICENSE).
+
+The snapback algorithm in forge_snapback/algorithm.py (the blurred, thresholded difference mask, the smoothstep
+feather over a distance transform, the Lab shade match over a ring around the change, and the composite) is ported
+from diff_snapback in Ideogram's inference code for its Ideogram 4 edit model (https://github.com/ideogram-oss/ideogram4,
+snapback.py), Copyright Ideogram, Inc., licensed under the Apache License, Version 2.0 (see LICENSE-APACHE).
