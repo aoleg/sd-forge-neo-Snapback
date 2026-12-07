@@ -7,6 +7,10 @@
 # picture. That is the same as widening the blur and the feather by output / seen, at a fraction of the cost.
 #
 # Pixels the blend does not reach are copied from the original unchanged, at any size.
+#
+# An overall tone shift of the edit (the whole picture a few levels brighter or darker) can be left out of the
+# comparison (Params.tone): the untouched pixels then come back at the original's tone, and the shade match brings
+# the changed area to it as well.
 
 from dataclasses import dataclass
 
@@ -29,6 +33,9 @@ THIN_LENGTH = 0.02      # of the long edge
 THIN_AREA = 0.0005      # of the picture
 THIN_ALPHA = 0.5        # where the blend took less than half of the edit
 
+# the overall tone shift: left out of the comparison up to algorithm.TONE_LIMIT, always, or never
+TONE_AUTO, TONE_ON, TONE_OFF = "Auto", "On", "Off"
+
 
 @dataclass
 class Params:
@@ -36,6 +43,7 @@ class Params:
     blur: float = algorithm.BLUR
     feather: float = algorithm.FEATHER
     shade_match: bool = True
+    tone: str = TONE_OFF
 
 
 @dataclass
@@ -46,6 +54,8 @@ class Result:
     analysis_size: tuple      # (width, height) the change was found at
     factor: float             # what the preset's pixel values were multiplied by there
     thin: bool                # thin changes were put back
+    tone: tuple = None        # the edit's overall shift (R, G, B) when measured, else None
+    tone_removed: bool = False  # and whether it was left out of the comparison
 
 
 def analysis_size(output_size, seen_size, cap: int = CAP_PIXELS) -> tuple[tuple[int, int], float]:
@@ -104,10 +114,22 @@ def restore(output: Image.Image, reference: Image.Image, seen_size=None, params:
     else:
         out_a = cv2.resize(out, size, interpolation=cv2.INTER_AREA)
         ref_a = cv2.resize(ref, size, interpolation=cv2.INTER_AREA)
-    core = algorithm.change_core(out_a, ref_a, params.threshold, blur)
+    tone, removed, compared = None, False, out_a
+    if params.tone in (TONE_AUTO, TONE_ON):
+        where = None
+        if cover is not None:
+            where = cover if size == output.size else cv2.resize(cover.astype(np.uint8), size,
+                                                                  interpolation=cv2.INTER_NEAREST).astype(bool)
+        offset = algorithm.tone_offset(out_a, ref_a, where)
+        tone = tuple(float(v) for v in offset)
+        removed = bool(offset.any()) and (params.tone == TONE_ON
+                                          or float(np.abs(offset).mean()) <= algorithm.TONE_LIMIT)
+        if removed:
+            compared = out_a - offset
+    core = algorithm.change_core(compared, ref_a, params.threshold, blur)
     alpha_a = algorithm.feather_alpha(core, feather)
     offsets = algorithm.shade_offsets(out_a, ref_a, core, feather) if params.shade_match else None
-    thin = thin_changes(out_a, ref_a, alpha_a)
+    thin = thin_changes(compared, ref_a, alpha_a)
 
     if size == output.size:
         alpha = alpha_a
@@ -128,4 +150,4 @@ def restore(output: Image.Image, reference: Image.Image, seen_size=None, params:
         else:
             region = algorithm.shaded(out[box[0]], offsets)[:, box[1]]
         result[box] = algorithm.composite(ref[box], region, alpha[box])
-    return Result(Image.fromarray(result), float(core.mean()), keep, size, factor, thin)
+    return Result(Image.fromarray(result), float(core.mean()), keep, size, factor, thin, tone, removed)

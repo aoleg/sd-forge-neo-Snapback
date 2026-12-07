@@ -2,7 +2,7 @@
 # The options, on a "Snapback" page of their own under Settings -> Extensions. No controls in the generation tab:
 # pin "[Snapback] Enable" to Quicksettings to switch it per generation; API callers use override_settings.
 
-from . import presets, scale
+from . import algorithm, presets, scale
 
 ENABLED = "snapback_enabled"
 MODELS = "snapback_models"
@@ -11,6 +11,7 @@ THRESHOLD = "snapback_threshold"
 BLUR = "snapback_blur"
 FEATHER = "snapback_feather"
 ALIGNMENT = "snapback_alignment"
+TONE = "snapback_tone"
 # the alignment option's choices
 WARP, SKIP, OFF = "Warp back", "Skip when misaligned", "Off"
 # a page under Settings -> Extensions: a section with no category lands there
@@ -51,6 +52,11 @@ def alignment() -> str:
     return value if value in (WARP, SKIP, OFF) else WARP
 
 
+def tone() -> str:
+    value = str(_get(TONE, scale.TONE_AUTO))
+    return value if value in (scale.TONE_AUTO, scale.TONE_ON, scale.TONE_OFF) else scale.TONE_AUTO
+
+
 def _override(option: str) -> float:
     low, high, _ = RANGES[option]
     try:
@@ -70,7 +76,7 @@ def resolve(preset_name: str, answer_params: dict = None) -> scale.Params:
         user = _override(option)
         if user > 0:
             values[key] = user
-    return scale.Params(values["threshold"], values["blur"], values["feather"], preset.shade_match)
+    return scale.Params(values["threshold"], values["blur"], values["feather"], preset.shade_match, tone())
 
 
 def register() -> None:
@@ -111,3 +117,9 @@ def register() -> None:
         .info("for models that do not draw on the original's pixel grid (MiniMax-H3-Image zooms slightly): Warp back "
               "moves the edit onto the original before restoring ; Skip leaves such an edit as generated ; Off "
               "restores without checking"))
+    add(TONE, OptionInfo(scale.TONE_AUTO, "[Snapback] Remove overall tone shift", gr.Radio,
+                         {"choices": [scale.TONE_AUTO, scale.TONE_ON, scale.TONE_OFF]}, section=SECTION)
+        .info(f"some models make the whole picture a few levels brighter or darker on an edit; left out of the "
+              f"comparison, the shift is undone with the untouched pixels instead of marking them changed ; Auto "
+              f"does so for shifts up to {algorithm.TONE_LIMIT:g} levels ; On for any size ; Off for an edit meant "
+              f"to change the brightness, contrast or colour of the whole picture"))

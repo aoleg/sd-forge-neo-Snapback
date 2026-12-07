@@ -18,6 +18,11 @@ BLUR = 8.0
 FEATHER = 60.0
 # the ring must have more pixels than this for the shade match to run
 RING_MIN = 50
+# Snapback's own addition: some edit models brighten or darken the whole picture slightly on an edit (measured on
+# "keep everything" edits: Qwen-Image-Edit by 6-18 levels, mean over R, G and B; FIBO 2, Flux.2 Klein and P-H3-Image
+# some pictures by up to 13). In "auto" a shift up to this size is taken for such drift and left out of the
+# comparison; a larger one for an intended change of the whole picture's tone.
+TONE_LIMIT = 20.0
 
 
 def as_rgb(picture) -> np.ndarray:
@@ -30,6 +35,16 @@ def as_rgb(picture) -> np.ndarray:
 def lab(rgb: np.ndarray) -> np.ndarray:
     """RGB (0 to 255, truncated to whole levels first, as the reference) to OpenCV's float Lab."""
     return cv2.cvtColor(rgb.astype(np.uint8).astype(np.float32) / 255.0, cv2.COLOR_RGB2LAB)
+
+
+def tone_offset(out: np.ndarray, ref: np.ndarray, where: np.ndarray = None) -> np.ndarray:
+    """The edit's overall shift from the original, per channel (R, G, B): the median of the difference over the
+    picture (or over `where`), which a local edit covering less than half of it does not move."""
+    difference = out - ref
+    difference = difference[where] if where is not None else difference.reshape(-1, 3)
+    if not len(difference):
+        return np.zeros(3, np.float32)
+    return np.median(difference, 0).astype(np.float32)
 
 
 def change_core(out: np.ndarray, ref: np.ndarray, threshold: float, blur: float) -> np.ndarray:
