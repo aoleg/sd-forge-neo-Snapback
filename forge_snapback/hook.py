@@ -116,8 +116,10 @@ def postprocess_image(p, pp, forge=None) -> None:
             f"changed {result.changed:.0%}")
     if result.analysis_size != result.image.size:
         text += f", judged at {result.analysis_size[0]}x{result.analysis_size[1]}"
-    if result.tone is not None and any(result.tone):
-        shift = "/".join(f"{v:+g}" for v in result.tone)
+    # in whole levels: judged at a smaller size, the median falls between them
+    levels = [round(v) for v in result.tone] if result.tone is not None else []
+    if any(levels):
+        shift = "/".join(f"{v:+d}" for v in levels)
         text += f", tone shift {shift} {'removed' if result.tone_removed else 'kept'}"
     if isinstance(params_of, dict):
         params_of[INFOTEXT] = text
