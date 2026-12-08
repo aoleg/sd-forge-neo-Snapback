@@ -1,17 +1,22 @@
 # Snapback for Forge Neo
 
 [![Forge Neo](https://img.shields.io/badge/Forge-Neo-blue)](https://github.com/Haoming02/sd-webui-forge-classic/tree/neo)
+![Version](https://img.shields.io/badge/Version-0.1.0-brightgreen)
 ![Status](https://img.shields.io/badge/Status-tested_on_6_edit_models-brightgreen)
 [![License](https://img.shields.io/badge/License-AGPL--3.0-green)](LICENSE)
+[![Algorithm: Ideogram (Apache-2.0)](https://img.shields.io/badge/Algorithm-Ideogram_%28Apache--2.0%29-orange)](https://github.com/ideogram-oss/ideogram4.6)
+
+> **Snapback is Ideogram's idea and Ideogram's code.** Ideogram built it for Ideogram 4.6, where it runs after every edit by default, and released it under Apache-2.0 with the model's inference code ([ideogram-oss/ideogram4.6](https://github.com/ideogram-oss/ideogram4.6), `snapback.py`). This extension ports that algorithm unchanged and brings it to Forge Neo, for Ideogram 4.6 dev and for the other edit models there. The per-model thresholds, the alignment step, finding the change at the size the model saw the picture at and the tone-shift option are additions made here, not Ideogram's. This project is not affiliated with or endorsed by Ideogram.
 
 An extension for [Stable Diffusion WebUI Forge Neo](https://github.com/Haoming02/sd-webui-forge-classic/tree/neo) that puts back what an edit did not change. An edit model draws the whole picture anew for every edit, so even the parts you asked it to keep come back slightly different: softer, re-drawn, shifted by a few pixels, a few levels brighter. After each img2img edit, Snapback finds the area the edit really changed, keeps the edit there, and copies every other pixel from the picture you edited, unchanged.
 
-It is Ideogram's own snapback, which Ideogram's pipeline runs after every edit, made into an extension of its own for every edit model in Forge Neo, with settings measured for each model, an alignment check for models that do not draw on the original's pixel grid, and the size the model actually saw the picture at taken into account.
+The algorithm that does this is Ideogram's, as Ideogram 4.6's own pipeline runs it. What this extension adds around it: settings measured for each model, an alignment check for models that do not draw on the original's pixel grid, the size the model actually saw the picture at taken into account, and an option to leave a model's overall tone shift out of the comparison.
 
-![Three edits, each shown as the original, the edit as generated, the edit's difference from the original, the picture after Snapback and its difference from the original. Flux.2 Klein made the mug red and changed the whole table a little; FIBO 2 added a cat and re-drew the bookshelf and the rug; Ideogram 4 changed a year on a poster and re-drew the sailing boat. After Snapback, only the mug, the cat and the year differ from the original.](images/overview.jpg)
+![Three edits, each shown as the original, the edit as generated, the edit's difference from the original, the picture after Snapback and its difference from the original. Flux.2 Klein made the mug red and changed the whole table a little; FIBO 2 added a cat and re-drew the bookshelf and the rug; Ideogram 4.6 dev changed a year on a poster and re-drew the sailing boat. After Snapback, only the mug, the cat and the year differ from the original.](images/overview.jpg)
 
 ## Contents
 
+- [What's New](#whats-new)
 - [Why](#why)
 - [Installation](#installation)
 - [Models](#models)
@@ -23,13 +28,17 @@ It is Ideogram's own snapback, which Ideogram's pipeline runs after every edit, 
 - [Credits](#credits)
 - [License](#license)
 
+## What's New
+
+**0.1.0**: the initial release, for Ideogram 4.6 dev. Measured settings for Ideogram 4.6 dev, FIBO 2, Flux.2 Klein and Qwen-Image-Edit, on by default; MiniMax-H3-Image and P-H3-Image off by default. Released together with [forge-neo-ideogram](https://github.com/aoleg/forge-neo-ideogram) 0.2.0, which runs Ideogram 4.6 dev in Forge Neo, and [webui-prompt-expansion](https://github.com/aoleg/webui-prompt-expansion) 1.0.0, which brings Ideogram 4.6's magic-prompt LoRA.
+
 ## Why
 
 Tell an edit model to change one thing and keep everything else, and it still returns a new picture. On about 30 edits per model (add an object, remove one, change a colour, change a few letters, or "keep the picture exactly as it is"), this is how far the area the edit was told to keep came back from the original (lined up first where the model had moved it):
 
 | Model | Untouched area, PSNR | Share more than 8 levels off |
 | --- | --- | --- |
-| Ideogram 4 | 34.9 dB | 4 % |
+| Ideogram 4.6 dev | 34.9 dB | 4 % |
 | Flux.2 Klein 9B, picture handed over at 1 MP (Forge's default) | 29.7 dB | 30 % |
 | FIBO 2 Edit Turbo | 28.2 dB | 25 % |
 | MiniMax-H3-Image, 4 MP | 25.0 dB | 28 % |
@@ -45,23 +54,23 @@ One edit like this is hard to see. A chain of edits is not: each one starts from
 2. Paste `https://github.com/aoleg/sd-forge-neo-Snapback`, click **Install** and restart the WebUI.
 3. That is all: nothing is installed into Forge's Python environment (Snapback uses the OpenCV, NumPy and Pillow that Forge Neo already has), and it runs by itself after every img2img edit of a model it knows.
 
-It needs an up-to-date Forge Neo (the `neo` branch). If something it relies on is missing, it stays off, says what in one console line at startup (`[Snapback] not enabled, Forge Neo is unchanged; missing: ...`), and a model extension with a snapback of its own (Ideogram 4) uses that instead.
+It needs an up-to-date Forge Neo (the `neo` branch). If something it relies on is missing, it stays off, says what in one console line at startup (`[Snapback] not enabled, Forge Neo is unchanged; missing: ...`), and a model extension with a snapback of its own ([forge-neo-ideogram](https://github.com/aoleg/forge-neo-ideogram)) uses that instead.
 
 **Recommended:** pin **[Snapback] Enable** to **Quicksettings** (Settings → User Interface → Quicksettings List, add `snapback_enabled`), so that you can turn it off for a restyle with one click.
 
 ## Models
 
-Snapback knows that a generation is an edit in two ways. A model extension can tell it, through a small interface ([For extension authors](#for-extension-authors)); the Ideogram 4, FIBO 2 and H3 extensions below do. For Forge Neo's own edit engines it follows Forge's own rule: the model's loader flag and its **Enable Reference** setting, the img2img picture as Forge prepared it, and the size Forge's **Maximum Side Length for Reference Images** handed it to the model at.
+Snapback knows that a generation is an edit in two ways. A model extension can tell it, through a small interface ([For extension authors](#for-extension-authors)); the Ideogram, FIBO 2 and H3 extensions below do. For Forge Neo's own edit engines it follows Forge's own rule: the model's loader flag and its **Enable Reference** setting, the img2img picture as Forge prepared it, and the size Forge's **Maximum Side Length for Reference Images** handed it to the model at.
 
 | Model | How Snapback knows | On by default | Threshold | Notes |
 | --- | --- | --- | --- | --- |
-| Ideogram 4 | [forge-neo-ideogram](https://github.com/aoleg/forge-neo-ideogram), with **[Ideogram 4] Enable Reference** | yes | 15 | Ideogram's own values; draws on the original's grid, so no alignment check |
+| Ideogram 4.6 dev | [forge-neo-ideogram](https://github.com/aoleg/forge-neo-ideogram), with **[Ideogram 4] Enable Reference** | yes | 15 | Ideogram 4.6's own values; draws on the original's grid, so no alignment check; listed as **Ideogram 4** in **[Snapback] Models** |
 | FIBO 2 Edit | [fibo2-forge-neo](https://github.com/aoleg/fibo2-forge-neo) 0.3.3 or later | yes | 20 | one picture, no ImageStitch, both sides multiples of 16 |
 | Flux.2 Klein | Forge Neo, **[Klein] Enable Reference** | yes | 20 | set **Maximum Side Length for Reference Images** to 0, see below |
 | Qwen-Image-Edit | Forge Neo | yes | 25 | brightens the whole picture by 6 to 18 levels: see [the tone shift](#remove-overall-tone-shift) |
 | MiniMax-H3-Image | [pruna-P-H3-Image-forge-neo](https://github.com/aoleg/pruna-P-H3-Image-forge-neo) 0.21 or later | no | 25 | not on the original's grid: always aligned first. At 16 MP it re-draws about half the picture |
 | P-H3-Image | the same extension | no | 25 | its usual 8 MP not measured |
-| Flux Kontext, Anima, Qwen-Image 2.1, Krea 2, MOSS-Image | Forge Neo (Kontext always, the others with their **Enable Reference**) | no | 15 | not measured: Ideogram's values |
+| Flux Kontext, Anima, Qwen-Image 2.1, Krea 2, MOSS-Image | Forge Neo (Kontext always, the others with their **Enable Reference**) | no | 15 | not measured: Ideogram 4.6's values |
 
 "On by default" means measured: the threshold is the lowest at which a typical edit of that model leaves under 0.1 % of the area it was told to keep marked as changed. Tick the others in **[Snapback] Models** to try them.
 
@@ -73,7 +82,7 @@ Under **Settings → Extensions → Snapback**. There are no controls in the gen
 
 - **[Snapback] Enable**: on by default. Turn it off for an edit that restyles the whole picture, and for an edit of something thin (see [Limits](#limits)).
 - **[Snapback] Models**: the models it runs for; the measured ones are ticked.
-- **[Snapback] Also for other models**: off by default. For a model extension that answers Snapback with a preset this version does not know yet; it then gets Ideogram's values.
+- **[Snapback] Also for other models**: off by default. For a model extension that answers Snapback with a preset this version does not know yet; it then gets Ideogram 4.6's values.
 - **[Snapback] Change threshold**, **Blur**, **Feather**: 0 uses each model's own value. The threshold (0 to 255) is how different a pixel must be, after the blur, to count as changed: lower it when a subtle change you asked for is missing from the result, raise it when too much of the picture is kept from the edit. The blur (pixels at the size the model saw the picture) is what keeps re-drawn texture from counting; the feather is the width of the blend around a changed area.
 - **[Snapback] Alignment**: **Warp back** (default) moves an edit that came back shifted or slightly zoomed onto the original before comparing; **Skip when misaligned** leaves such an edit as generated; **Off** compares without checking.
 - **[Snapback] Remove overall tone shift**: see below.
@@ -142,11 +151,13 @@ A model extension with a snapback of its own steps aside while Snapback runs: at
 
 ## Credits
 
-- **[Ideogram](https://github.com/ideogram-oss/ideogram4)** for `diff_snapback` in the inference code of its Ideogram 4 edit model, which the algorithm here is ported from (Apache-2.0)
+- **[Ideogram](https://github.com/ideogram-oss/ideogram4.6)** for Snapback itself, the idea and the code: `diff_snapback` (`snapback.py`) in the inference code of Ideogram 4.6, where it runs after every edit by default, released under Apache-2.0. This extension ports it unchanged; the per-model thresholds, the alignment step, finding the change at the size the model saw and the tone-shift option are additions made here. Not affiliated with or endorsed by Ideogram.
 - **[Forge Neo](https://github.com/Haoming02/sd-webui-forge-classic/tree/neo)** by Haoming02
 - **[eduardoabreu81](https://github.com/eduardoabreu81)** for the [FIBO 2 extension](https://github.com/eduardoabreu81/fibo2-forge-neo) and the [MiniMax H3 extension](https://github.com/eduardoabreu81/minimax-h3-forge-neo) the H3 one is forked from
 - **[OpenCV](https://opencv.org/)** for SIFT, the robust affine fit and the image operations
 
 ## License
 
-[AGPL-3.0](LICENSE). The snapback algorithm is ported from Ideogram's Apache-2.0 code; see [NOTICE](NOTICE) and [LICENSE-APACHE](LICENSE-APACHE).
+[AGPL-3.0](LICENSE). The snapback algorithm is Ideogram's, ported from the Apache-2.0 inference code of Ideogram 4.6; see [NOTICE](NOTICE) and [LICENSE-APACHE](LICENSE-APACHE).
+
+Snapback uses no model's weights: it compares the edit with the picture you edited and copies pixels, so each model's own licence governs the pictures you make with it, and Snapback changes nothing about that.
