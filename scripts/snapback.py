@@ -22,7 +22,7 @@ def _withdraw():
 
 
 try:
-    import forge_snapback  # noqa: F401
+    import forge_snapback
     from forge_snapback import compat
 
     _problems = compat.check()
@@ -42,6 +42,7 @@ if ENABLED:
     from forge_snapback import hook, settings
 
     script_callbacks.on_ui_settings(settings.register)
+    print(f"[Snapback] {forge_snapback.__version__} enabled (Ideogram's snapback, Apache-2.0)")
 
     class Snapback(scripts.Script):
         def title(self):

@@ -18,6 +18,9 @@ WARP, SKIP, OFF = "Warp back", "Skip when misaligned", "Off"
 SECTION = ("snapback", "Snapback")
 # where the user finds them, for console messages
 PAGE = "Settings -> Extensions -> Snapback"
+# the first line of that page: whose algorithm this is
+CREDIT = "snapback_credit"
+SOURCE = "https://github.com/ideogram-oss/ideogram4.6"
 
 # the sliders: 0 means the model's preset
 RANGES = {THRESHOLD: (0, 64, 1), BLUR: (0, 32, 0.5), FEATHER: (0, 200, 5)}
@@ -82,12 +85,20 @@ def resolve(preset_name: str, answer_params: dict = None) -> scale.Params:
 def register() -> None:
     import gradio as gr
     from modules import shared
-    from modules.options import OptionInfo
+    from modules.options import OptionHTML, OptionInfo
+
+    from . import __version__
 
     def add(option, info):
         if option not in shared.opts.data_labels:
             shared.opts.add_option(option, info)
 
+    # text only, never saved; OptionHTML takes no section, so it is set afterwards
+    credit = OptionHTML(f"Snapback {__version__} is Ideogram's snapback, from the inference code of Ideogram 4.6 "
+                        f"(<a href=\"{SOURCE}\" target=\"_blank\">ideogram-oss/ideogram4.6</a>, Apache-2.0), "
+                        f"ported to the other edit models in Forge Neo. Not affiliated with or endorsed by Ideogram.")
+    credit.section = SECTION
+    add(CREDIT, credit)
     add(ENABLED, OptionInfo(True, "[Snapback] Enable", section=SECTION)
         .info("after an edit in img2img, put back the pixels the edit did not change from the picture that was "
               "edited ; turn off for a restyle of the whole picture")
