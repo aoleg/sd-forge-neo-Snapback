@@ -2,11 +2,12 @@
 # Per-model presets: the change threshold (0 to 255, mean over R, G and B), the blur and the feather (pixels at the
 # size the model saw the picture), and whether the edit's colour is matched to the original's around the change.
 #
-# "ideogram4" is Ideogram's own, which its pipeline runs by default and which the Ideogram 4 extension measured.
+# "ideogram4" is Ideogram's own, which Ideogram 4.6's pipeline runs after every edit by default and which the
+# Ideogram 4 extension measured with Ideogram 4.6 dev.
 # The thresholds of "klein", "fibo2", "qwen_edit", "h3image" and "ph3" come from GPU measurements (7 source
 # pictures, 4-5 edits each, the edit aligned first): the lowest threshold at blur 8 at which the median edit marks
-# less than 0.1 % of its untouched area as changed (Ideogram 4 and Klein given the picture at full size reach that
-# at 15; Klein at Forge's 1 MP reference size and FIBO 2 at 20). Qwen-Image-Edit, which also brightens the whole
+# less than 0.1 % of its untouched area as changed (Ideogram 4.6 dev and Klein given the picture at full size reach
+# that at 15; Klein at Forge's 1 MP reference size and FIBO 2 at 20). Qwen-Image-Edit, which also brightens the whole
 # picture by 8-10 levels, and MiniMax-H3-Image and P-H3-Image, which redraw much of it, reach it only at 30, where
 # Qwen-Image-Edit's edits lose about half their marked area; at 25 the median edit marks 0.4-0.9 %. Measured
 # without the tone-shift removal (algorithm.TONE_LIMIT); with it, at these thresholds, Qwen-Image-Edit marks 0.4 %
@@ -16,8 +17,8 @@
 # edit LoRA at hand) keep Ideogram's values and stay off (Settings -> Extensions -> Snapback -> Models).
 #
 # align: "auto" when Snapback estimates and undoes a global misalignment of the edit (align.py), "none" when
-# the model draws on the original's pixel grid (no estimate; untouched pixels stay bit-exact). Measured: Ideogram 4
-# on the grid (30 of 32 edits within half a pixel); Flux.2 Klein moved by 2-10 px and up to 1 % zoom at Forge's
+# the model draws on the original's pixel grid (no estimate; untouched pixels stay bit-exact). Measured: Ideogram 4.6
+# dev on the grid (30 of 32 edits within half a pixel); Flux.2 Klein moved by 2-10 px and up to 1 % zoom at Forge's
 # 1 MP reference size, mostly on the grid with the picture at full size; FIBO 2 and the H3 models moved in a
 # third to half of their edits; MiniMax-H3-Image moved a 1280x1728 picture by about 26 px at 16 MP.
 #

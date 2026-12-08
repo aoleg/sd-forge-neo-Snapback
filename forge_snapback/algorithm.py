@@ -1,9 +1,10 @@
 # Snapback for Forge Neo
 # The algorithm: after an edit, the pixels the edit did not change are put back from the picture that was edited.
-# It is Ideogram's diff_snapback (inference code for the Ideogram 4 edit model, snapback.py, Apache-2.0, see NOTICE):
-# the difference of the two pictures, blurred so that re-rendered texture averages out, marks what changed; around it
-# the edit is blended in over a feather; and the edit's overall colour is matched to the original's in a ring around
-# the change, so that the seam does not show.
+# It is Ideogram's diff_snapback, from the inference code of Ideogram 4.6 (https://github.com/ideogram-oss/ideogram4.6,
+# snapback.py, Apache-2.0, see NOTICE), ported unchanged: the difference of the two pictures, blurred so that
+# re-rendered texture averages out, marks what changed; around it the edit is blended in over a feather; and the
+# edit's overall colour is matched to the original's in a ring around the change, so that the seam does not show.
+# The tone-shift option (TONE_LIMIT, tone_offset) is Snapback's own addition, not Ideogram's.
 #
 # The steps are split so that scale.py can find the change at one size and composite at another. snapback() runs
 # them all at one size and is the reference's arithmetic exactly.
